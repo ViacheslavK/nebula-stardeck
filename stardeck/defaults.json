@@ -1,0 +1,5 @@
+{
+  "triage_batch_size": 25,
+  "stale_months": 12,
+  "serve_port": 8765
+}
