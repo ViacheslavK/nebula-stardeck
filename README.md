@@ -23,13 +23,13 @@
 Windows (PowerShell, один раз):
 
 ```powershell
-[Environment]::SetEnvironmentVariable("STARDECK_DATA_DIR", "D:\PersonalProjects\Astral_Alternative\data", "User")
+[Environment]::SetEnvironmentVariable("STARDECK_DATA_DIR", "D:\Projects\stardeck-data", "User")
 ```
 
 macOS / Linux (додайте в `~/.zshrc` або `~/.bashrc`):
 
 ```sh
-export STARDECK_DATA_DIR="$HOME/PersonalProjects/Astral_Alternative/data"
+export STARDECK_DATA_DIR="$HOME/projects/stardeck-data"
 ```
 
 Потім `git init` у папці даних і приватний remote (наприклад, на GitHub з прапорцем private).

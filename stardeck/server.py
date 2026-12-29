@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -200,6 +201,10 @@ def serve(open_browser: bool = False) -> None:
     port = int(cfg["serve_port"])
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
+    print(f"Дані: {config.DATA_DIR}")
+    if not os.environ.get("STARDECK_DATA_DIR"):
+        print("! STARDECK_DATA_DIR не задано, використовується папка за замовчуванням. "
+              "Перевірте, чи це та папка, яку ви очікуєте.")
     print(f"Nebula StarDeck: {url}  (Ctrl+C — зупинити)")
     if open_browser:
         webbrowser.open(url)

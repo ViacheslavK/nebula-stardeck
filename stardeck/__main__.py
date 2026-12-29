@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -102,7 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config.load()
     conn = db.connect(config.DB_PATH)
     handlers = {
-        "init": lambda c, g, a: print(f"База готова: {config.DB_PATH}"),
+        "init": lambda c, g, a: print(f"База готова: {config.DB_PATH}"
+                                      + ("" if os.environ.get("STARDECK_DATA_DIR")
+                                         else "\n! STARDECK_DATA_DIR не задано, це папка за замовчуванням")),
         "import-file": cmd_import_file,
         "import-starred": cmd_import_starred,
         "sync": cmd_sync,
