@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -65,37 +65,37 @@ td .row { gap:4px; }
   <div class="banner" id="banner"></div>
 
   <section class="panel">
-    <h2>Тріаж</h2>
+    <h2>Triage</h2>
     <div class="row" style="margin-bottom:8px">
-      <button id="modePending">Зірки на тріажі <span id="cntPending"></span></button>
-      <button id="modeReview">Перегляд <span id="cntReview"></span></button>
+      <button id="modePending">Stars to triage <span id="cntPending"></span></button>
+      <button id="modeReview">Review <span id="cntReview"></span></button>
     </div>
     <div class="row" id="importBox" style="margin-bottom:8px">
-      <button class="primary" id="btnStarred">Наступна пачка зі зірок</button>
-      <label class="row tiny muted">розмір пачки
+      <button class="primary" id="btnStarred">Next batch of stars</button>
+      <label class="row tiny muted">batch size
         <input type="number" id="batchInput" min="1" max="500" style="width:72px">
       </label>
     </div>
     <details id="manualBox">
-      <summary class="tiny muted">Додати URL вручну (по одному в рядок)</summary>
+      <summary class="tiny muted">Add URLs manually (one per line)</summary>
       <textarea id="urls" rows="4" style="width:100%; margin-top:6px"></textarea>
-      <div class="row" style="margin-top:6px"><button id="btnUrls">Додати</button></div>
+      <div class="row" style="margin-top:6px"><button id="btnUrls">Add</button></div>
     </details>
     <div class="triage" id="triage"></div>
   </section>
 
   <section class="panel">
     <div class="row" style="justify-content:space-between; margin-bottom:10px">
-      <h2 style="margin:0">Категорії</h2>
+      <h2 style="margin:0">Categories</h2>
       <div class="row">
-        <input id="newCat" placeholder="Нова категорія">
-        <button id="btnCat">Створити</button>
+        <input id="newCat" placeholder="New category">
+        <button id="btnCat">Create</button>
       </div>
     </div>
     <div class="tabs" id="tabs"></div>
     <div class="row tools">
-      <input id="filter" placeholder="Фільтр у поточній вкладці: назва або опис" style="flex:1; min-width:240px">
-      <button class="danger" id="btnDelCat" style="display:none">Видалити категорію</button>
+      <input id="filter" placeholder="Filter the current tab: name or description" style="flex:1; min-width:240px">
+      <button class="danger" id="btnDelCat" style="display:none">Delete category</button>
       <span class="muted tiny" id="tabHint"></span>
     </div>
     <div class="tablewrap" id="tablewrap"></div>
@@ -103,12 +103,12 @@ td .row { gap:4px; }
 </main>
 
 <script>
-// Початковий стан, який build вбудовує в HTML (працює навіть без сервера).
+// Initial state that build embeds into the HTML (works even without the server).
 window.__INITIAL__ = /*__STATE__*/null;
 
 let S = null;
-let mode = "pending";   // режим тріажу: pending | review
-let tab = null;         // активна вкладка: cat:<id> | none | review
+let mode = "pending";   // triage mode: pending | review
+let tab = null;         // active tab: cat:<id> | none | review
 const $ = (id) => document.getElementById(id);
 
 function el(tag, props = {}, ...kids) {
@@ -141,7 +141,7 @@ function say(msg) {
 }
 
 async function run(fn) {
-  try { await fn(); } catch (e) { say("Помилка: " + e.message); }
+  try { await fn(); } catch (e) { say("Error: " + e.message); }
 }
 
 async function reload() {
@@ -154,18 +154,18 @@ const fmtDate = (iso) => (iso ? iso.slice(0, 10) : "?");
 const hasTypes = (e, ...t) => t.some((x) => [...e.dataTransfer.types].includes(x));
 
 function tabLabel(key) {
-  if (key === "none") return "Без категорії";
-  if (key === "review") return "Перегляд";
+  if (key === "none") return "Without category";
+  if (key === "review") return "Review";
   const cat = catById(Number(key.slice(4)));
   return cat ? cat.name : key;
 }
 
-// ---- Блоки репозиторію ------------------------------------------------------
+// ---- Repository blocks ------------------------------------------------------
 
 function flagNodes(r) {
   return [
     r.is_archived ? el("span", { class: "chip archived", text: "ARCHIVED" }) : null,
-    r.is_stale ? el("span", { class: "chip stale", text: "неактивний" }) : null,
+    r.is_stale ? el("span", { class: "chip stale", text: "stale" }) : null,
   ];
 }
 
@@ -177,7 +177,7 @@ function chipsFor(r) {
     box.append(el("span", { class: "chip cat" },
       cat.name,
       el("button", {
-        title: "прибрати з категорії",
+        title: "remove from category",
         text: "×",
         onclick: () => run(async () => {
           await api("repo-categories/remove", { repo_id: r.id, category_id: cid });
@@ -196,7 +196,7 @@ function decisionSelect(r) {
       await reload();
     }),
   });
-  for (const [value, label] of [["pending", "тріаж"], ["keep", "залишити"], ["review", "переглянути"], ["drop", "відкинути"]]) {
+  for (const [value, label] of [["pending", "triage"], ["keep", "keep"], ["review", "review"], ["drop", "drop"]]) {
     const opt = el("option", { value, text: label });
     if (r.decision === value) opt.selected = true;
     sel.append(opt);
@@ -215,7 +215,7 @@ function categorySelect(r) {
       });
     },
   });
-  sel.append(el("option", { value: "", text: "+ категорія…" }));
+  sel.append(el("option", { value: "", text: "+ category…" }));
   for (const c of S.categories) {
     if (r.category_ids.includes(c.id)) continue;
     sel.append(el("option", { value: String(c.id), text: c.name }));
@@ -228,12 +228,12 @@ function metaLine(r) {
     el("span", { text: "★ " + r.stars }),
     r.language ? el("span", { text: r.language }) : null,
     r.license ? el("span", { text: r.license }) : null,
-    el("span", { text: "push " + fmtDate(r.pushed_at) }),
+    el("span", { text: "pushed " + fmtDate(r.pushed_at) }),
     ...flagNodes(r),
   );
 }
 
-// Картка для тріажу
+// Triage card
 function triageCard(r) {
   const card = el("div", { class: "card" });
   const parts = [
@@ -247,7 +247,7 @@ function triageCard(r) {
   return card;
 }
 
-// Рядок таблиці (у будь-якій вкладці)
+// Table row (in any tab)
 function repoRow(r, fromCatId) {
   const tr = el("tr", { draggable: "true" });
   tr.addEventListener("dragstart", (e) => {
@@ -269,7 +269,7 @@ function repoRow(r, fromCatId) {
   return tr;
 }
 
-// ---- Тріаж ----------------------------------------------------------------
+// ---- Triage -----------------------------------------------------------------
 
 function renderTriage() {
   $("modePending").classList.toggle("active", mode === "pending");
@@ -283,12 +283,12 @@ function renderTriage() {
   if (!items.length) {
     box.append(el("div", {
       class: "muted tiny",
-      text: mode === "pending" ? "Нічого не чекає на тріаж." : "У «Перегляді» порожньо.",
+      text: mode === "pending" ? "Nothing waiting for triage." : "The Review list is empty.",
     }));
   }
 }
 
-// ---- Вкладки ----------------------------------------------------------------
+// ---- Tabs -------------------------------------------------------------------
 
 function tabRepos(key) {
   const repos = S.repos;
@@ -302,7 +302,7 @@ function tabButton(key) {
   const btn = el("button", {
     class: "tab" + (tab === key ? " active" : ""),
     draggable: "true",
-    title: "Перетягніть, щоб змінити порядок; картку з таблиці перетягніть сюди, щоб додати категорію",
+    title: "Drag to reorder; drag a row from the table here to add a category",
     onclick: () => { tab = key; render(); },
   }, el("span", { text: tabLabel(key) }), el("span", { class: "tcount", text: String(tabRepos(key).length) }));
 
@@ -370,34 +370,34 @@ function renderTable() {
   const catId = tab.startsWith("cat:") ? Number(tab.slice(4)) : null;
   $("btnDelCat").style.display = catId ? "" : "none";
   $("tabHint").textContent = tab === "review"
-    ? "Сюди потрапляють архівовані та відкладені. Перетягніть сюди, щоб відкласти."
+    ? "Archived and postponed repositories. Drag a row here to postpone it."
     : tab === "none"
-      ? "Залишені репозиторії без жодної категорії."
-      : "Категорія: картки з рішенням «залишити».";
+      ? "Kept repositories without any category."
+      : "Category: repositories with the 'keep' decision.";
 
   const table = el("table", { class: "repos" });
-  const headers = ["Репозиторій", "Опис", "★", "Мова", "Ліцензія", "Push", "Стан", "Категорії", "Рішення"];
+  const headers = ["Repository", "Description", "★", "Language", "License", "Pushed", "Status", "Categories", "Decision"];
   table.append(el("thead", {}, el("tr", {}, ...headers.map((h) => el("th", { text: h })))));
   const tbody = el("tbody");
   for (const r of items) tbody.append(repoRow(r, catId));
   table.append(tbody);
 
   wrap.replaceChildren(table);
-  if (!items.length) wrap.append(el("div", { class: "empty muted", text: "Порожньо." }));
+  if (!items.length) wrap.append(el("div", { class: "empty muted", text: "Nothing here." }));
 }
 
-// ---- Загальне -------------------------------------------------------------
+// ---- General ----------------------------------------------------------------
 
 function render() {
   const repos = S.repos;
   const count = (d) => repos.filter((r) => r.decision === d).length;
   $("counts").textContent =
-    `Всього ${repos.length} · тріаж ${count("pending")} · залишити ${count("keep")} · перегляд ${count("review")} · відкинуто ${count("drop")}`;
+    `Total ${repos.length} · triage ${count("pending")} · keep ${count("keep")} · review ${count("review")} · dropped ${count("drop")}`;
   $("cntPending").textContent = String(count("pending"));
   $("cntReview").textContent = String(count("review"));
   if (!$("batchInput").value) $("batchInput").value = S.config.triage_batch_size;
 
-  // Активна вкладка має бути серед існуючих.
+  // The active tab must be one that exists.
   if (!tab || !S.tab_order.includes(tab)) tab = S.tab_order[0];
 
   renderTriage();
@@ -416,8 +416,8 @@ function wire() {
     const cat = catById(catId);
     const moved = S.repos.filter((r) => r.decision === "keep"
       && r.category_ids.length === 1 && r.category_ids[0] === catId).length;
-    const text = `Видалити категорію «${cat.name}»?\n` +
-      `Репозиторіїв, що є лише в ній, і які вже розібрані: ${moved}. Вони перейдуть у «Перегляд».`;
+    const text = `Delete category "${cat.name}"?\n` +
+      `Triaged repositories that belong only to it: ${moved}. They will move to "Review".`;
     if (!window.confirm(text)) return;
     await api("categories/delete", { category_id: catId });
     tab = "review";
@@ -425,20 +425,20 @@ function wire() {
   }));
 
   $("btnStarred").addEventListener("click", () => run(async () => {
-    say("Імпортую зірки… (це може зайняти хвилину)");
+    say("Importing stars… (this may take a minute)");
     const count = Number($("batchInput").value) || S.config.triage_batch_size;
     const res = await api("import-starred", { count });
-    const errs = res.errors.length ? ` Помилок: ${res.errors.length}.` : "";
-    say(`Додано ${res.added.length}. Ще незімпортованих зірок: ${res.remaining}.${errs}`);
+    const errs = res.errors.length ? ` Errors: ${res.errors.length}.` : "";
+    say(`Added ${res.added.length}. Unimported stars left: ${res.remaining}.${errs}`);
     await reload();
   }));
 
   $("btnUrls").addEventListener("click", () => run(async () => {
-    say("Додаю…");
+    say("Adding…");
     const res = await api("import-urls", { urls: $("urls").value });
     $("urls").value = "";
-    const bad = res.invalid.length ? ` Не розпізнано: ${res.invalid.length}.` : "";
-    say(`Додано ${res.added.length}, уже були ${res.skipped}.${bad}`);
+    const bad = res.invalid.length ? ` Not recognized: ${res.invalid.length}.` : "";
+    say(`Added ${res.added.length}, already present ${res.skipped}.${bad}`);
     await reload();
   }));
 
@@ -463,7 +463,7 @@ function wire() {
     S = await api("state");
   } catch (e) {
     S = window.__INITIAL__;
-    say("Немає зв'язку з локальним сервером: показано знімок, зміни не збережуться. Запустіть: python -m stardeck serve");
+    say("No connection to the local server: showing a snapshot, changes will not be saved. Run: python -m stardeck serve");
   }
   render();
 })();

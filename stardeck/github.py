@@ -1,5 +1,7 @@
-"""Тонкі обгортки над GitHub CLI (`gh`). Працює однаково на Windows, macOS і Linux,
-бо викликає `gh` без оболонки (shell=False) і не залежить від шляхів ОС."""
+"""Thin wrappers around the GitHub CLI (`gh`).
+
+Calls `gh` without a shell (shell=False), so it behaves the same on Windows, macOS and Linux.
+"""
 
 from __future__ import annotations
 
@@ -21,9 +23,9 @@ def _gh_json(args: list[str]):
             check=False,
         )
     except FileNotFoundError as exc:
-        raise GhError("GitHub CLI (gh) не знайдено в PATH. Встановіть: https://cli.github.com") from exc
+        raise GhError("GitHub CLI (gh) not found in PATH. Install it from https://cli.github.com") from exc
     if proc.returncode != 0:
-        raise GhError(proc.stderr.strip() or f"gh {' '.join(args)} завершився з кодом {proc.returncode}")
+        raise GhError(proc.stderr.strip() or f"gh {' '.join(args)} failed with exit code {proc.returncode}")
     return json.loads(proc.stdout)
 
 
@@ -46,7 +48,7 @@ def repo_meta(full_name: str) -> dict:
 
 
 def starred_repos() -> list[dict]:
-    """Усі зірки користувача, від найновіших. Потребує `gh auth login`."""
+    """All repositories the current user has starred, newest first. Requires `gh auth login`."""
     pages = _gh_json(
         [
             "api",

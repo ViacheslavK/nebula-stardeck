@@ -1,4 +1,4 @@
-"""CLI: python -m stardeck <команда>"""
+"""Command-line interface: python -m stardeck <command>"""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ def _print_result(res: dict) -> None:
     for name in res.get("added", []):
         print(f"  + {name}")
     if "skipped" in res:
-        print(f"  уже в реєстрі: {res['skipped']}")
+        print(f"  already in the registry: {res['skipped']}")
     for line in res.get("invalid", []):
-        print(f"  ! не розпізнано: {line}")
+        print(f"  ! not recognized: {line}")
     if "remaining" in res:
-        print(f"  залишилось незімпортованих зірок: {res['remaining']}")
+        print(f"  unimported stars left: {res['remaining']}")
     for err in res.get("errors", []):
         print(f"  ! {err}")
 
@@ -31,15 +31,15 @@ def cmd_import_file(conn, cfg, args) -> None:
 
 def cmd_import_starred(conn, cfg, args) -> None:
     count = args.count or cfg["triage_batch_size"]
-    print(f"Беремо до {count} нових зірок…")
+    print(f"Taking up to {count} new stars...")
     _print_result(services.import_starred(conn, count))
 
 
 def cmd_sync(conn, cfg, args) -> None:
     names = [r["full_name"] for r in conn.execute("SELECT full_name FROM repos ORDER BY full_name")]
-    print(f"Синхронізую {len(names)} репозиторіїв…")
+    print(f"Syncing {len(names)} repositories...")
     errors = sync_repos(conn, names)
-    print(f"Готово. Помилок: {len(errors)}")
+    print(f"Done. Errors: {len(errors)}")
     for err in errors:
         print(f"  ! {err}")
 
@@ -65,7 +65,7 @@ def cmd_list(conn, cfg, args) -> None:
 
 
 def cmd_build(conn, cfg, args) -> None:
-    print(f"Згенеровано: {server.build_site()}")
+    print(f"Generated: {server.build_site()}")
 
 
 def cmd_serve(conn, cfg, args) -> None:
@@ -78,34 +78,34 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, ValueError):
         pass
 
-    parser = argparse.ArgumentParser(prog="stardeck", description="Nebula StarDeck — локальний реєстр GitHub-зірок")
+    parser = argparse.ArgumentParser(prog="stardeck", description="Nebula StarDeck: a local registry for GitHub stars")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("init", help="створити базу та структуру папок")
+    sub.add_parser("init", help="create the database and the data folder")
 
-    p = sub.add_parser("import-file", help="імпорт URL з текстового файлу (по одному в рядок)")
+    p = sub.add_parser("import-file", help="import URLs from a text file (one per line)")
     p.add_argument("path")
 
-    p = sub.add_parser("import-starred", help="наступна пачка зі зірок GitHub")
-    p.add_argument("--count", type=int, help="розмір пачки (за замовчуванням з config)")
+    p = sub.add_parser("import-starred", help="take the next batch of GitHub stars")
+    p.add_argument("--count", type=int, help="batch size (default: from config)")
 
-    sub.add_parser("sync", help="оновити метадані всіх репозиторіїв з GitHub")
+    sub.add_parser("sync", help="refresh metadata for all repositories from GitHub")
 
-    p = sub.add_parser("list", help="показати реєстр у терміналі")
+    p = sub.add_parser("list", help="show the registry in the terminal")
     p.add_argument("--decision", choices=list(services.VALID_DECISIONS))
 
-    sub.add_parser("build", help="згенерувати локальний HTML")
+    sub.add_parser("build", help="generate the local HTML page")
 
-    p = sub.add_parser("serve", help="запустити локальний веб-інтерфейс")
-    p.add_argument("--open", action="store_true", help="відкрити браузер")
+    p = sub.add_parser("serve", help="start the local web UI")
+    p.add_argument("--open", action="store_true", help="open the browser")
 
     args = parser.parse_args(argv)
     cfg = config.load()
     conn = db.connect(config.DB_PATH)
     handlers = {
-        "init": lambda c, g, a: print(f"База готова: {config.DB_PATH}"
+        "init": lambda c, g, a: print(f"Database ready: {config.DB_PATH}"
                                       + ("" if os.environ.get("STARDECK_DATA_DIR")
-                                         else "\n! STARDECK_DATA_DIR не задано, це папка за замовчуванням")),
+                                         else "\n! STARDECK_DATA_DIR is not set, using the default data folder")),
         "import-file": cmd_import_file,
         "import-starred": cmd_import_starred,
         "sync": cmd_sync,
@@ -116,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         handlers[args.cmd](conn, cfg, args)
     except Exception as exc:
-        print(f"Помилка: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
     finally:
         conn.close()

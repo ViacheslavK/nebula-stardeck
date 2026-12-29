@@ -1,4 +1,4 @@
-"""SQLite-сховище реєстру. Один файл, стандартна бібліотека, без залежностей."""
+"""SQLite storage for the registry. A single file, standard library only, no dependencies."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS repos (
     license      TEXT NOT NULL DEFAULT '',
     stars        INTEGER NOT NULL DEFAULT 0,
     is_archived  INTEGER NOT NULL DEFAULT 0,
-    pushed_at    TEXT NOT NULL DEFAULT '',              -- ISO 8601 з GitHub
-    starred_at   TEXT,                                  -- коли ви поставили зірку (якщо відомо)
+    pushed_at    TEXT NOT NULL DEFAULT '',              -- ISO 8601 from GitHub
+    starred_at   TEXT,                                  -- when you starred it (if known)
     source       TEXT NOT NULL,                         -- list | starred
     decision     TEXT NOT NULL DEFAULT 'pending'
                  CHECK (decision IN ('pending', 'keep', 'review', 'drop')),
@@ -65,7 +65,7 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 def slug_from_url(text: str) -> str | None:
-    """Приймає 'https://github.com/owner/repo[/...]', 'github.com/owner/repo' або 'owner/repo'."""
+    """Accepts 'https://github.com/owner/repo[/...]', 'github.com/owner/repo' or 'owner/repo'."""
     s = text.strip().removesuffix("/")
     if not s:
         return None
@@ -80,7 +80,7 @@ def slug_from_url(text: str) -> str | None:
 
 
 def add_repo(conn: sqlite3.Connection, full_name: str, source: str, starred_at: str | None = None) -> bool:
-    """Додає репозиторій. Повертає True, якщо він новий."""
+    """Adds a repository. Returns True if it was new."""
     cur = conn.execute(
         "INSERT OR IGNORE INTO repos (full_name, url, source, starred_at, added_at) VALUES (?, ?, ?, ?, ?)",
         (full_name, f"https://github.com/{full_name}", source, starred_at, now_iso()),

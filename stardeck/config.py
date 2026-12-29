@@ -1,9 +1,10 @@
-"""Шляхи та налаштування.
+"""Paths and settings.
 
-Код (stardeck/defaults.json) комітиться разом з кодом.
-Дані (база, згенерований HTML, settings.json з порядком вкладок і персональними налаштуваннями)
-живуть у папці даних. Її задає змінна середовища STARDECK_DATA_DIR. За замовчуванням це <repo>/data.
-Папка даних має власний git-репозиторій (приватний) і створюється при першому запуску.
+Defaults (stardeck/defaults.json) are committed with the code.
+Data (the database, the generated page, and settings.json with the tab order and
+personal preferences) lives in the data folder. Its location comes from the
+STARDECK_DATA_DIR environment variable and defaults to <repo>/data.
+The data folder is meant to have its own private git repository and is created on first run.
 """
 
 from __future__ import annotations

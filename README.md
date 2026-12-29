@@ -1,46 +1,45 @@
 # Nebula StarDeck
 
-Локальний реєстр GitHub-зірок: тріаж, перевірка "живості" репозиторіїв, категорії з вкладками й drag-n-drop.
-Лише стандартна бібліотека Python 3.10+ та [GitHub CLI](https://cli.github.com) (`gh auth login`).
-Працює на Windows, macOS і Linux.
+A local registry for your GitHub stars: triage new stars, check whether repositories are still alive, and organize them into categories with a small local web UI.
 
-## Два репозиторії
+Requires only the Python 3.10+ standard library and the [GitHub CLI](https://cli.github.com) (`gh auth login`). Works on Windows, macOS and Linux.
 
-Код і дані розділені, бо реєстр зірок персональний.
+## Two repositories
 
-| Що | Де | Git |
+Code and data are kept apart, because your star registry is personal.
+
+| What | Where | Git |
 |---|---|---|
-| Код (ця папка) | `nebula-stardeck/` | публічний або приватний, на вибір |
-| Дані: `stardeck.db`, `settings.json` | папка даних (див. нижче) | **обов'язково приватний** |
+| Code (this repository) | `nebula-stardeck/` | public |
+| Data: `stardeck.db`, `settings.json` | the data folder (see below) | keep it in a **private** repository |
 
-Папка даних створюється при першому запуску (`init`). У ній є власний `.gitignore`:
-`settings.json` (персональний порядок вкладок і розмір пачки) і `site/` (згенерований HTML) не комітяться.
+The data folder is created on the first run (`init`). It has its own `.gitignore`, which excludes `settings.json` (personal tab order and batch size) and `site/` (the generated page).
 
-## Налаштування
+## Setup
 
-Задайте папку даних змінною середовища `STARDECK_DATA_DIR`. Без неї використовується `<папка коду>/data`.
+Point the `STARDECK_DATA_DIR` environment variable at your data folder. If it is not set, the default is `<code folder>/data`.
 
-Windows (PowerShell, один раз):
+Windows (PowerShell, run once, then open a new terminal):
 
 ```powershell
 [Environment]::SetEnvironmentVariable("STARDECK_DATA_DIR", "D:\Projects\stardeck-data", "User")
 ```
 
-macOS / Linux (додайте в `~/.zshrc` або `~/.bashrc`):
+macOS / Linux (add to `~/.zshrc` or `~/.bashrc`):
 
 ```sh
 export STARDECK_DATA_DIR="$HOME/projects/stardeck-data"
 ```
 
-Потім `git init` у папці даних і приватний remote (наприклад, на GitHub з прапорцем private).
+Then run `git init` in the data folder and add a private remote.
 
-## Команди
+## Commands
 
-Запускати з папки коду:
+Run from the code folder:
 
 ```
 python -m stardeck init
-python -m stardeck import-file <шлях/до/repos.txt>
+python -m stardeck import-file <path/to/repos.txt>
 python -m stardeck import-starred [--count 25]
 python -m stardeck sync
 python -m stardeck list [--decision pending|keep|review|drop]
@@ -48,13 +47,13 @@ python -m stardeck build
 python -m stardeck serve [--open]
 ```
 
-- `import-starred` бере наступну пачку зірок GitHub, яких ще немає в реєстрі (від найновіших).
-- `sync` оновлює метадані: зірки, дата останнього пуша, архівність, ліцензія.
-- Архівовані репозиторії автоматично отримують рішення `review`: їх треба переглянути, а не видаляти.
-- `serve` запускає інтерфейс на `http://127.0.0.1:8765/`. Тріаж, категорії та порядок вкладок працюють лише через нього.
+- `import-starred` takes the next batch of your GitHub stars that are not in the registry yet (newest first).
+- `sync` refreshes metadata: stars, last push date, archived flag, license.
+- Archived repositories get the `review` decision automatically, so you can decide whether to keep them instead of deleting them.
+- `serve` starts the UI at `http://127.0.0.1:8765/`. Triage, categories and tab order work only through it.
 
-## Рішення у реєстрі
+## Decisions
 
-`pending` (ще не розібрано) → `keep` (залишити), `review` (переглянути), `drop` (відкинути).
-Категорій у репозиторію може бути кілька. Категоризація репозиторію зі статусом `pending` або `review` переводить його в `keep`.
-Видалення категорії переносить у `review` ті розібрані репозиторії, що були лише в ній.
+`pending` (not triaged yet) → `keep`, `review` (look again later), `drop`.
+A repository can belong to several categories. Adding a category to a `pending` or `review` repository sets it to `keep`.
+Deleting a category moves already triaged repositories that belonged only to it into `review`.

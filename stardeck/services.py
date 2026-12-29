@@ -1,4 +1,4 @@
-"""Бізнес-логіка: імпорт, синхронізація метаданих, стан для інтерфейсу."""
+"""Business logic: imports, metadata sync, and the state served to the UI."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from . import github
 from .db import add_repo, now_iso, slug_from_url
 
 VALID_DECISIONS = ("pending", "keep", "review", "drop")
-SPECIAL_TABS = ("none", "review")  # службові вкладки: "Без категорії" і "Перегляд"
+SPECIAL_TABS = ("none", "review")  # built-in tabs: "Without category" and "Review"
 
 
 def sync_repos(conn: sqlite3.Connection, names: list[str]) -> list[str]:
-    """Оновлює метадані з GitHub. Архівовані без рішення отримують статус 'review'.
-    Повертає список помилок (репо не знайдено, немає мережі тощо), не зупиняючись на першій."""
+    """Refreshes metadata from GitHub. Archived repositories without a decision get 'review'.
+    Returns a list of errors (not found, network problems, ...) and does not stop at the first one."""
     errors: list[str] = []
     for name in names:
         try:
@@ -60,7 +60,7 @@ def import_urls(conn: sqlite3.Connection, text: str) -> dict:
 
 
 def import_starred(conn: sqlite3.Connection, count: int) -> dict:
-    """Бере наступні `count` зірок GitHub, яких ще немає в реєстрі (від найновіших)."""
+    """Takes the next `count` GitHub stars that are not in the registry yet (newest first)."""
     starred = github.starred_repos()
     known = {row["full_name"].lower() for row in conn.execute("SELECT full_name FROM repos")}
     fresh = [s for s in starred if s["full_name"].lower() not in known]
@@ -76,14 +76,14 @@ def import_starred(conn: sqlite3.Connection, count: int) -> dict:
 
 def set_decision(conn: sqlite3.Connection, repo_id: int, decision: str) -> None:
     if decision not in VALID_DECISIONS:
-        raise ValueError(f"невідоме рішення: {decision}")
+        raise ValueError(f"unknown decision: {decision}")
     conn.execute("UPDATE repos SET decision = ? WHERE id = ?", (decision, repo_id))
     conn.commit()
 
 
 def categorize(conn: sqlite3.Connection, repo_id: int, category_id: int,
                move: bool = False, from_category_id: int | None = None) -> None:
-    """Додає категорію. Якщо репо був 'pending' або 'review', після категоризації він стає 'keep'."""
+    """Adds a category. A 'pending' or 'review' repository becomes 'keep' after categorization."""
     conn.execute(
         "INSERT OR IGNORE INTO repo_categories (repo_id, category_id) VALUES (?, ?)",
         (repo_id, category_id),
@@ -107,9 +107,9 @@ def _parse_iso(value: str | None) -> datetime | None:
 
 
 def ordered_tab_keys(categories: list[dict], cfg: dict) -> list[str]:
-    """Порядок усіх вкладок: 'cat:<id>' для категорій і 'none' / 'review' для службових.
-    Зберігається в локальному конфігу як tab_order. Якщо його ще немає, береться старий
-    category_order (назви категорій) і службові вкладки додаються в кінець."""
+    """Order of all tabs: 'cat:<id>' for categories, 'none' and 'review' for the built-in tabs.
+    Stored in settings.json as tab_order. If it does not exist yet, the older category_order
+    (category names) is used, and the built-in tabs go to the end."""
     default = [f"cat:{c['id']}" for c in sorted(categories, key=lambda c: c["name"].lower())]
     default += list(SPECIAL_TABS)
     saved = cfg.get("tab_order")
@@ -127,7 +127,7 @@ def tab_keys(conn: sqlite3.Connection, cfg: dict) -> list[str]:
 
 
 def build_state(conn: sqlite3.Connection, cfg: dict) -> dict:
-    """Повний стан для інтерфейсу: репозиторії з прапорцями, категорії, порядок вкладок, конфіг."""
+    """Full state for the UI: repositories with flags, categories, tab order, and settings."""
     cutoff = datetime.now(timezone.utc) - timedelta(days=30 * int(cfg["stale_months"]))
 
     links: dict[int, list[int]] = {}

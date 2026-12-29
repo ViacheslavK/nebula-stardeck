@@ -1,4 +1,4 @@
-# Дані (реєстр зірок, налаштування) живуть окремо, у STARDECK_DATA_DIR. Сюди вони не потрапляють.
+# Data (star registry, settings) lives in STARDECK_DATA_DIR, outside this repository.
 data/
 __pycache__/
 *.pyc

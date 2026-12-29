@@ -1,4 +1,4 @@
-"""Генерація локального HTML і міні-сервер (лише 127.0.0.1) для інтерфейсу та API."""
+"""Generates the local HTML page and runs a small server (127.0.0.1 only) for the UI and its API."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ STATE_MARKER = "/*__STATE__*/null"
 
 
 def build_site() -> Path:
-    """Пише data/site/index.html з вбудованим початковим станом (працює і через file://)."""
+    """Writes <data>/site/index.html with the initial state embedded (also works via file://)."""
     cfg = config.load()
     conn = db.connect(config.DB_PATH)
     try:
@@ -35,7 +35,7 @@ def build_site() -> Path:
 def _need_int(body: dict, key: str) -> int:
     value = body.get(key)
     if not isinstance(value, int):
-        raise ValueError(f"поле '{key}' має бути цілим числом")
+        raise ValueError(f"field '{key}' must be an integer")
     return value
 
 
@@ -78,7 +78,7 @@ def api_repo_categories_remove(conn, body):
 def api_categories_create(conn, body):
     name = str(body.get("name", "")).strip()
     if not name:
-        raise ValueError("назва категорії порожня")
+        raise ValueError("category name is empty")
     conn.execute("INSERT OR IGNORE INTO categories (name) VALUES (?)", (name,))
     conn.commit()
     return {"ok": True}
@@ -88,7 +88,7 @@ def api_categories_delete(conn, body):
     cat_id = _need_int(body, "category_id")
     cfg = config.load()
     keys = services.tab_keys(conn, cfg)
-    # Репозиторії, які були тільки в цій категорії і вже розібрані як 'keep', переходять у 'review'.
+    # Repositories that belonged only to this category and were already triaged as 'keep' move to 'review'.
     conn.execute(
         """UPDATE repos SET decision = 'review'
            WHERE decision = 'keep'
@@ -105,7 +105,7 @@ def api_categories_delete(conn, body):
 def api_tab_order(conn, body):
     order = body.get("order")
     if not isinstance(order, list) or not all(isinstance(x, str) for x in order):
-        raise ValueError("order має бути списком ключів вкладок")
+        raise ValueError("order must be a list of tab keys")
     known = set(services.tab_keys(conn, config.load()))
     clean: list[str] = []
     for key in order:
@@ -122,7 +122,7 @@ def api_config(conn, body):
         if key in body:
             value = caster(body[key])
             if value < 1:
-                raise ValueError(f"{key} має бути більше нуля")
+                raise ValueError(f"{key} must be greater than zero")
             updates[key] = value
     config.save_settings(updates)
     return {"ok": True}
@@ -144,7 +144,7 @@ ROUTES = {
 class Handler(BaseHTTPRequestHandler):
     server_version = "NebulaStarDeck"
 
-    def log_message(self, format, *args):  # noqa: A002 - сигнатура базового класу
+    def log_message(self, format, *args):  # noqa: A002 - signature of the base class
         pass
 
     def _send(self, status: int, body: bytes, content_type: str) -> None:
@@ -172,24 +172,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, services.build_state(conn, cfg))
             finally:
                 conn.close()
-        self._json(404, {"error": "не знайдено"})
+        self._json(404, {"error": "not found"})
 
     def do_POST(self):  # noqa: N802
         handler = ROUTES.get(self.path)
         if handler is None:
-            return self._json(404, {"error": "не знайдено"})
+            return self._json(404, {"error": "not found"})
         length = int(self.headers.get("Content-Length") or 0)
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(body, dict):
-                raise ValueError("очікується JSON-об'єкт")
+                raise ValueError("expected a JSON object")
         except (json.JSONDecodeError, ValueError) as exc:
-            return self._json(400, {"error": f"некоректний запит: {exc}"})
+            return self._json(400, {"error": f"invalid request: {exc}"})
         conn = db.connect(config.DB_PATH)
         try:
             result = handler(conn, body)
             return self._json(200, result if result is not None else {"ok": True})
-        except Exception as exc:  # показуємо помилку в інтерфейсі, а не падаємо
+        except Exception as exc:  # show the error in the UI instead of crashing
             return self._json(400, {"error": str(exc)})
         finally:
             conn.close()
@@ -201,11 +201,11 @@ def serve(open_browser: bool = False) -> None:
     port = int(cfg["serve_port"])
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
-    print(f"Дані: {config.DATA_DIR}")
+    print(f"Data folder: {config.DATA_DIR}")
     if not os.environ.get("STARDECK_DATA_DIR"):
-        print("! STARDECK_DATA_DIR не задано, використовується папка за замовчуванням. "
-              "Перевірте, чи це та папка, яку ви очікуєте.")
-    print(f"Nebula StarDeck: {url}  (Ctrl+C — зупинити)")
+        print("! STARDECK_DATA_DIR is not set, using the default data folder. "
+              "Check that this is the folder you expect.")
+    print(f"Nebula StarDeck: {url}  (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:
